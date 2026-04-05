@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>AI Resume Analyzer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e3a8a);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .left-panel,
+        .right-panel {
+            flex: 1;
+            padding: 25px;
+            border-radius: 16px;
+
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+
+            border: 1px solid rgba(255, 255, 255, 0.1);
+
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .right-panel {
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+
+
+        .container {
+            display: flex;
+            width: 90%;
+            max-width: 1100px;
+            gap: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        input,
+        button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 8px;
+            border: none;
+        }
+
+        input {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 10px #3b82f6;
+        }
+
+        button {
+            background: linear-gradient(135deg, #3b82f6, #6366f1);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 10px;
+            border: none;
+            transition: all 0.3s ease;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        #result {
+            margin-top: 20px;
+            background: #020617;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        /* Progress Bars */
+        .progress {
+            background: #1e293b;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-bar {
+            height: 20px;
+            background: linear-gradient(90deg, #22c55e, #4ade80);
+            width: 0%;
+            transition: width 1s ease-in-out;
+        }
+
+        /* Red bar for low score */
+        .progress-bar.low {
+            background: linear-gradient(90deg, #ef4444, #f87171);
+        }
+
+        /* Card Sections */
+        .result-card {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.4);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.5);
+            transition: 0.3s;
+        }
+
+        .result-card:hover {
+            transform: scale(1.02);
+        }
+
+        /* Skill tags */
+        .tag {
+            display: inline-block;
+            background: #334155;
+            padding: 5px 10px;
+            border-radius: 20px;
+            margin: 3px;
+            font-size: 12px;
+        }
+
+        /* Missing skills */
+        .tag.missing {
+            background: #ef4444;
+        }
+
+        /* Suggestions */
+        .suggestion {
+            background: #1e293b;
+            padding: 8px;
+            border-radius: 6px;
+            margin: 5px 0;
+        }
+
+        #skillsChart {
+            width: 220px !important;
+            height: 220px !important;
+        }
+
+        .result-layout {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        .chart-box {
+            width: 220px;
+            height: 220px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .left-panel,
+        .right-panel {
+            transition: 0.3s;
+        }
+
+        .left-panel:hover,
+        .right-panel:hover {
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.3);
+        }
+
+        .result-card p {
+    line-height: 1.5;
+    opacity: 0.9;
+}
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- LEFT SIDE -->
+        <div class="left-panel">
+            <h1>AI Resume Analyzer 🚀</h1>
+
+            <form id="uploadForm">
+                <input type="file" id="file" required>
+                <input type="text" id="job_role" placeholder="Enter job role" required>
+                <button type="submit">Analyze Resume</button>
+            </form>
+        </div>
+
+        <!-- RIGHT SIDE -->
+        <div class="right-panel">
+            <div class="result-layout">
+                <div id="result">Your result will appear here...</div>
+
+                <div class="chart-box">
+                    <canvas id="skillsChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        document.getElementById("uploadForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+
+            const fileInput = document.getElementById("file");
+            const roleInput = document.getElementById("job_role");
+
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+            formData.append("job_role", roleInput.value);
+
+            document.getElementById("result").innerHTML = "⏳ Analyzing resume...";
+
+            const response = await fetch("/upload/", {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await response.json();
+
+            let scoreColor = data.resume_score > 70 ? "green" : "red";
+
+            let html = `
+            <h2 style="margin-bottom:15px;">📊 Analysis Result</h2>
+
+            <div class="result-card">
+    <h3>🤖 AI Feedback</h3>
+    <p>${data.ai_feedback}</p>
+</div>
+
+        <div class="result-card">
+            <h3>Resume Score: <span style="color:${scoreColor}">${data.resume_score}/100</span></h3>
+            <div class="progress">
+                <div class="progress-bar ${data.resume_score < 50 ? "low" : ""}" 
+                     style="width:${data.resume_score}%"></div>
+            </div>
+        </div>
+
+        <div class="result-card">
+            <h3>Job Match: ${data.match_percentage}%</h3>
+            <div class="result-card">
+    <h3>📊 Resume Breakdown</h3>
+
+    <p>Skills: ${data.skills_score}%</p>
+    <div class="progress">
+        <div class="progress-bar" style="width:${data.skills_score}%"></div>
+    </div>
+
+    <p>Experience: ${data.experience_score}%</p>
+    <div class="progress">
+        <div class="progress-bar" style="width:${data.experience_score}%"></div>
+    </div>
+
+    <p>Content: ${data.content_score}%</p>
+    <div class="progress">
+        <div class="progress-bar" style="width:${data.content_score}%"></div>
+    </div>
+</div>
+            <div class="progress">
+                <div class="progress-bar" style="width:${data.match_percentage}%"></div>
+            </div>
+        </div>
+
+        <div class="result-card">
+            <h3>Skills Found</h3>
+            ${data.skills_found.map(skill => `<span class="tag">${skill}</span>`).join("")}
+        </div>
+
+        <div class="result-card">
+            <h3>Missing Skills</h3>
+            ${data.missing_skills.map(skill => `<span class="tag missing">${skill}</span>`).join("")}
+        </div>
+
+        <div class="result-card">
+            <h3>Suggestions</h3>
+            ${data.suggestions.map(s => `<div class="suggestion">⚡ ${s}</div>`).join("")}
+        </div>
+    `;
+
+            document.getElementById("result").innerHTML = html;
+            const ctx = document.getElementById('skillsChart');
+
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: ['Matched Skills', 'Missing Skills'],
+                    datasets: [{
+                        data: [data.skills_found.length, data.missing_skills.length]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        });
+
+    </script>
+
+</body>
+
+</html>
