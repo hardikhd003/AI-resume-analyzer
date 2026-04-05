@@ -32,12 +32,6 @@ A smart web application that analyzes resumes, extracts skills, evaluates resume
 
 ---
 
-## 🎥 Demo
-
-(Add demo video link here)
-
----
-
 ## ⚙️ How It Works
 
 1. Upload resume (PDF)
