@@ -28,7 +28,12 @@ A smart web application that analyzes resumes, extracts skills, evaluates resume
 
 ## 📸 Screenshots
 
-(Add screenshots here)
+![Ui](Images/1.png)
+![Ui](Images/2.png)
+![Ui](Images/3.png)
+![Ui](Images/4.png)
+![Ui](Images/5.png)
+
 
 ---
 
